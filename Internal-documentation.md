@@ -1,5 +1,20 @@
 # Overview
 
+## Repositories/websites Involved
+* https://civicrm.io (to be live), https://webform-civicrm.io (currently "live")
+  * Where you sign up.
+* https://lab.civicrm.org/extensions/{whatever}
+* https://github.com/SemperIT/CiviCARROT
+  * where the github action scripts live and run
+* https://github.com/demeritcowboy/gitlab-github-bridge
+  * drupal module, installed at civicrm.io, is the go-between between merge requests and the carrot
+* https://github.com/SemperIT/MinkCiviCRMHelpers
+  * a collection of useful functions used by the mink tests. It is composer-require'd into the install during the github action script. To develop locally you would probably want to also composer-require it.
+  * There is an entry at https://packagist.org/packages/semperit/minkcivicrmhelpers for composer to find it.
+* https://lab.civicrm.org/extensions/minkstub
+  * sample mink test extension
+* civicarrot@gmail.com is used for sending mail from the action scripts
+
 ## Data Flow
 
 * Start => Merge request to lab.civicrm.org extension
@@ -7,12 +22,6 @@
 * => makes a POST to a drupal route /gitlabgithubbridge defined by the drupal module https://github.com/demeritcowboy/gitlab-github-bridge
 * => module then makes a call to github api at https://github.com/SemperIT/CiviCARROT which triggers the workflow(s)
 * => the workflow script at the end then makes a REST api call back to drupal to a /githubaction endpoint defined by the gitlab-github-bridge module, sending usage stats which the module stores
-
-## Other Repositories Involved
-
-* https://lab.civicrm.org/extensions/minkstub - sample mink test extension
-* https://github.com/SemperIT/MinkCiviCRMHelpers - a collection of useful functions used by the mink tests. It is composer-require'd into the install during the github action script. To develop locally you would probably want to also composer-require it.
-  * There is an entry at https://packagist.org/packages/semperit/minkcivicrmhelpers for composer to find it.
 
 
 # More detail
@@ -35,18 +44,29 @@
    * future it should also autorun on schedule (weekly?) and pull all the repos and trigger a run
 1. The merge request webhook POSTs to civicrm.io which is handled by the gitlab-github-bridge which is a drupal module which provides the route.
    * controller runs and does some checks and then uses github api to trigger either mink workflow, vanilla workflow, or both.
-      * github api creds are in drupal - the module provides a settings form - todo explain where this is at github
+      * github api creds are in drupal - the module provides a settings form
+      * the api creds come from github.com/settings/tokens when logged into github as semperit, i.e. personal access tokens under developer settings
    * controller creates "ate a carrot" civi activity to record the usage.
-1. todo: detail about workflow
-   * explain "secrets"
+1. Workflow scripts
+   * vanilla.yml is for regular unit tests, main.yml is for mink tests
+   * They operate on workflow_dispatch events, which admins can run manually in the github UI under actions, or can be triggered by api, which is what the bridge does.
+   * The dispatch event has some parameters configured so that it knows what extension to run on and an id for the civi activity so when it communicates back to the bridge the bridge can match up.
+   * The gist of the script is it downloads drupal and civi and the extension being tested, and then applies a merge request if requested, and then runs the unit tests. It expects the tests to be under either tests\phpunit\mink for mink tests or tests\phpunit\CRM for regular tests.
    * at end if failure it emails the PR author
-1. github workflow at the end then posts some stats to civicrm.io endpoint which is a drupal rest api route/endpoint provided by the gitlab-github-bridge module.
+   * There are two sets of "secrets" defined at https://github.com/SemperIT/CiviCARROT/settings/secrets/actions (you need to logged in as semperit). This allows you to use things like passwords in scripts but not have it be visible in logs or elsewhere in the repo.
+     * The MAIL_XX ones are so that it can send email via gmail. For obvious reasons github doesn't let you run a spambot using the github mail servers, so you need to authenticate to an external mail server. At gmail for civicarrot@gmail.com an app token is defined and that's what's used for the password (as opposed to the main password for the gmail account).
+     * The REST_XX ones are for when the script communicates back to the bridge at the end. These match the creds for a drupal user defined at civicrm.io that only has access to the REST endpoint and nothing else.
+1. github workflow at the end then posts some stats to civicrm.io/gitlabgithubbridge which is a drupal rest api route/endpoint provided by the gitlab-github-bridge module.
    * drupal module then updates civi activity with the stats
 
 # How mink tests work / Anatomy of mink tests for civicrm extensions
 1. TODO
 1. Explain mink_civicrm_helpers
 
+# Drupal configuration
+
+TODO
+
 # Other
 
-1. There is a github webhook at https://github.com/SemperIT/MinkCiviCRMHelpers which tells https://packagist.org/packages/semperit/minkcivicrmhelpers when the repo is updated, so that when people composer-require it it knows about the latest version.
+1. There is a github webhook at https://github.com/SemperIT/MinkCiviCRMHelpers which tells https://packagist.org/packages/semperit/minkcivicrmhelpers when the repo is updated, so that when the action script or people composer-require it it knows about the latest version.
