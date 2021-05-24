@@ -41,6 +41,7 @@
    * Require SSL verification.
 1. Make merge request against lab repo
    * currently this is the only way to run it unless you have admin access to carrot github where you can trigger manually
+      * editing the MR description or pushing more commits also triggers the carrot
    * future it should also autorun on schedule (weekly?) and pull all the repos and trigger a run
 1. The merge request webhook POSTs to civicrm.io which is handled by the gitlab-github-bridge which is a drupal module which provides the route.
    * controller runs and does some checks and then uses github api to trigger either mink workflow, vanilla workflow, or both.
@@ -60,12 +61,22 @@
    * drupal module then updates civi activity with the stats
 
 # How mink tests work / Anatomy of mink tests for civicrm extensions
-1. TODO
-1. Explain mink_civicrm_helpers
+1. In drupal unit tests, many features are based on naming conventions and don't seem to be well documented but can be gleaned by step-debugging through a test.
+1. For example, while not strictly required, mink_civicrm_helpers contains several useful functions that can be shared across tests. See the README in the repo for more information. It gets loaded by the tests because we declare it in the special `$modules` class variable in our base class, and then it's able to bootstrap the classloading because it can find the trait since it's in the special folder tests/src/Traits. It needs some type of bootstrapping because at the start of tests nothing, including drupal, is even installed yet.
+1. Note that for civicrm extensions, this becomes even more important because when your test starts to run the sites/default folder used by drupal unit tests is created randomly fresh each run, so the place where your extension would go (sites/default/files/civicrm/ext) doesn't even exist yet, unlike the web/modules folder for drupal modules. This is the main reason for needing to set DEV_EXTENSION_DIR to point to where your code actually is.
+1. So during setup, your extension needs to be installed. The mink_civicrm_helpers module provides a helpful function for this which you can call from setUp().
+1. TODO ... more ...
 
 # Drupal configuration
 
-TODO
+1. Install the gitlab-github-bridge.
+1. Configure it at admin/config/services/gitlabgithubbridge using creds from github.com/settings/tokens when logged into github as semperit.
+1. Install the restui module, and also enable the http basic authentication module.
+1. Give drupal admins the Administer REST resource configuration permission.
+1. Under admin/config/services/rest enable "Github Actions Usage" and give it method=post, formats=json, authentication=basic auth.
+1. Create a role called REST and give it only access to the Github Actions Usage which will now be a new permission.
+1. Create a user called e.g. restuser and put it in the REST role.
+1. At CiviCARROT, under settings for the repo, under secrets, create repository secrets called REST_USER and REST PASS, which correspond to the restuser you just created.
 
 # Other
 
