@@ -24,3 +24,9 @@ In the extension's info.xml, these settings are currently recognized for runs tr
 ```
 
 Note the singlePR element. Typically you would not have that many variations, and maybe we should restrict to only one. But for periodic runs you might want something complex, e.g. weekly runs on a common set and monthly runs on a larger set. The spec for this is not defined yet, but would be at the sibling level to singlePR.
+
+The defaults if you don't specify are:
+
+* phpversions: A single version specified in the settings page at civicrm.io. Will typically be current.
+* cmsversions: A single version specified in the settings page at civicrm.io. Will typically be current.
+* civiversions: The current release candidate, depending on the time of the run, computed from the master civicrm-core version.xml. E.g. if version.xml is 5.67.alpha1 in master, then the computed value will be 5.66.x-dev.
