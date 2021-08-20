@@ -30,3 +30,7 @@ The defaults if you don't specify are:
 * phpversions: A single version specified in the settings page at civicrm.io. Will typically be current.
 * cmsversions: A single version specified in the settings page at civicrm.io. Will typically be current.
 * civiversions: The current release candidate, depending on the time of the run, computed from the master civicrm-core version.xml. E.g. if version.xml is 5.67.alpha1 in master, then the computed value will be 5.66.x-dev.
+
+Awkward:
+
+The schema as-written will do a cross-product, so there isn't a way to say just run "php 7.3 with drupal 9.1 with civi 5.66.x-dev" and "php 7.4 with drupal 9.2 with civi dev-master". It will run all combinations. The problem is that `shivammathur/setup-php` is its own thing that isn't part of the github matrix, so will run each php against the whole matrix, and then for simplicity I made the schema consistent. I could adjust the schema for drupal and civi though, so that at least you could specify individual combos of those, but each combo would still run against all the php's. To cherry-pick which php versions run against which combo I think would require multiple workflow files (ditto if we were to run against multiple mysql versions - sidenote: a number of civi tests would fail against mariadb if we were to offer that, because of only_full_group_by etc, and getting them to pass would either require bypassing calls into civi core, or fixing core which if easy would have been done already).
